@@ -248,7 +248,7 @@
 <p>和<code>json</code>、<code>xml</code>如出一辙，之所以要学习<code>protobuf</code>是因为这种序列化方式得到的数据体积是很小的，这就导致了它在网络传输性能以及存储方面的优势；因为体积小，让<code>protobuf</code>序列化的数据传输性能高，磁盘占用率也低；所以<code>protobuf</code>序列化的场景一般出现在高性能业务中，基本上是通过<code>tcp</code>+<code>protobuf</code>的通信方式取代<code>http</code>+<code>json</code>；</p>
 <h1 id="二-举个栗子"><a class="markdownIt-Anchor" href="#二-举个栗子"></a> 二、举个栗子🌰</h1>
 <p>编写protobuf之前，需要使用先下载protoc工具，将proto转换为目标语言需要的代码。</p>
-<style>.qifmyytvsmcf{zoom:50%;}</style><img src="/2023/10/31/%E6%9D%A5%E8%87%AA%E8%B0%B7%E6%AD%8C%E7%9A%84%E5%BA%8F%E5%88%97%E5%8C%96%E6%96%B9%E5%BC%8F-Protobuf/image-20231031105853793.png" class="qifmyytvsmcf" alt="image-20231031105853793">
+<style>.lrbvauuvvscf{zoom:50%;}</style><img src="/2023/10/31/%E6%9D%A5%E8%87%AA%E8%B0%B7%E6%AD%8C%E7%9A%84%E5%BA%8F%E5%88%97%E5%8C%96%E6%96%B9%E5%BC%8F-Protobuf/image-20231031105853793.png" class="lrbvauuvvscf" alt="image-20231031105853793">
 <h2 id="21安装protoc"><a class="markdownIt-Anchor" href="#21安装protoc"></a> 2.1安装protoc</h2>
 <p>下载地址：<a target="_blank" rel="noopener" href="https://github.com/protocolbuffers/protobuf/releases/">https://github.com/protocolbuffers/protobuf/releases/</a></p>
 <ol>
@@ -264,7 +264,7 @@
 <li>
 <p>检查是否安装成功</p>
 <p>protoc --version</p>
-<style>.kdclgmlfatql{zoom:70%;}</style><img src="/2023/10/31/%E6%9D%A5%E8%87%AA%E8%B0%B7%E6%AD%8C%E7%9A%84%E5%BA%8F%E5%88%97%E5%8C%96%E6%96%B9%E5%BC%8F-Protobuf/image-20231031155123217.png" class="kdclgmlfatql" alt="image-20231031155123217">
+<style>.cmhwrciafiic{zoom:70%;}</style><img src="/2023/10/31/%E6%9D%A5%E8%87%AA%E8%B0%B7%E6%AD%8C%E7%9A%84%E5%BA%8F%E5%88%97%E5%8C%96%E6%96%B9%E5%BC%8F-Protobuf/image-20231031155123217.png" class="cmhwrciafiic" alt="image-20231031155123217">
 </li>
 </ol>
 <h2 id="22转换"><a class="markdownIt-Anchor" href="#22转换"></a> 2.2转换</h2>
