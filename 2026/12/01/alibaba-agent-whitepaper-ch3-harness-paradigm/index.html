@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222"><meta name="generator" content="Hexo 8.1.2">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/o.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/o.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/o.png">
+  <link rel="mask-icon" href="/images/o.svg" color="#222">
+  <meta name="google-site-verification" content="JyJm6tHJ1q5mhbqwbRl4KEUE_ms1dc_9MJ0G0GIHnq8">
+  <meta name="baidu-site-verification" content="codeva-tXW0RgD5OZ">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha256-4Lad8m4ZWW1Lgb9+sMVLYEfnIh7BjV1NQMEe79Pviks=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"log.660066.xyz","root":"/","images":"/images","scheme":"Mist","darkmode":false,"version":"8.29.1","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"always","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"default","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"pangu":false,"comments":{"style":"tabs","active":"gitalk","storage":true,"lazyload":false,"nav":{"gitalk":{"order":-1}},"activeClass":"gitalk"},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"prism":false,"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="全章回答一个问题——Harness 的通用行为由谁实现，以及实现之后，哪些责任仍然留在企业一侧。">
+<meta property="og:type" content="article">
+<meta property="og:title" content="【阿里Agent白皮书】CH3：范式：Harness的主流构建方式和责任边界">
+<meta property="og:url" content="https://log.660066.xyz/2026/12/01/alibaba-agent-whitepaper-ch3-harness-paradigm/index.html">
+<meta property="og:site_name" content="大橙子">
+<meta property="og:description" content="全章回答一个问题——Harness 的通用行为由谁实现，以及实现之后，哪些责任仍然留在企业一侧。">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://log.660066.xyz/2026/12/01/alibaba-agent-whitepaper-ch3-harness-paradigm/img.svg">
+<meta property="article:published_time" content="2026-12-01T04:54:51.000Z">
+<meta property="article:modified_time" content="2026-12-01T04:54:26.207Z">
+<meta property="article:author" content="BigOrange">
+<meta property="article:tag" content="AI">
+<meta property="article:tag" content="Agent">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://log.660066.xyz/2026/12/01/alibaba-agent-whitepaper-ch3-harness-paradigm/img.svg">
+
+
+<link rel="canonical" href="https://log.660066.xyz/2026/12/01/alibaba-agent-whitepaper-ch3-harness-paradigm/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://log.660066.xyz/2026/12/01/alibaba-agent-whitepaper-ch3-harness-paradigm/","path":"2026/12/01/alibaba-agent-whitepaper-ch3-harness-paradigm/","title":"【阿里Agent白皮书】CH3：范式：Harness的主流构建方式和责任边界"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>【阿里Agent白皮书】CH3：范式：Harness的主流构建方式和责任边界 | 大橙子</title>
+  
+
+
+
+
+
+
+
+  <script defer data-domain="660066.xyz" src="https://plausible.io/js/script.js"></script>
+
+  
+<script src="/js/utils.js" defer></script><script src="/js/motion.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  
+
+
+
+
+
+
+  
+
+
+
+
+  
+
+  <script class="next-config" data-name="enableMath" type="application/json">false</script><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.18.4/katex.min.css" integrity="sha256-GAwtd9Q019pR1mJcUKlk1P1v29ubyHlqCgFsMMSZMfs=" crossorigin="anonymous">
+  <script class="next-config" data-name="katex" type="application/json">{"copy_tex_js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.18.4/contrib/copy-tex.min.js","integrity":"sha256-xXHEm1IMuOkEAoczgoayF4Pjm0dmYLi1bZ4cA37q6v8="}}</script>
+  <script src="/js/third-party/math/katex.js" defer></script>
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<!-- hexo injector head_end start --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css" integrity="sha512-fHwaWebuwA7NSF5Qg/af4UeDx9XqUpYpOGgubo3yWu+b2IQR4UeQwbb42Ti7gVAjNtVoI/I9TEoYeu9omwcC6g==" crossorigin="anonymous" referrerpolicy="no-referrer" /><!-- hexo injector head_end end --><link rel="alternate" href="/atom.xml" title="大橙子" type="application/atom+xml">
+<link rel="alternate" href="/rss2.xml" title="大橙子" type="application/rss+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-search popup-trigger" aria-label="搜索" role="button">
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">大橙子</p>
+      <i class="logo-line"></i>
+    </a>
+  </div>
+
+  <div class="site-nav-toggle" aria-label="切换导航栏" role="button">
+      <i class="fa fa-ellipsis fa-fw fa-lg"></i>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-sitemap"><a href="/sitemap.xml" rel="section"><i class="fa fa-sitemap fa-fw"></i>站点地图</a></li><li class="menu-item menu-item-工具箱"><a href="/tools/" rel="section"><i class="fa fa-flask fa-fw"></i>工具箱</a></li><li class="menu-item menu-item-友情链接"><a href="/links/" rel="section"><i class="fa fa-link fa-fw"></i>友情链接</a></li><li class="menu-item menu-item-时间轴"><a href="/timeline/" rel="section"><i class="fa fa-link fa-fw"></i>时间轴</a></li>
+  </ul>
+</nav>
+
+
+
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#%E9%9B%B6-%E5%89%8D%E8%A8%80"><span class="nav-text"> 零、前言</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#01-font-stylecolorrgb51-51-51%E6%9C%AF%E8%AF%AD%E5%AF%B9%E7%85%A7font"><span class="nav-text"> 0.1 术语对照</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#02-%E6%8E%A8%E5%AF%BC%E9%93%BE"><span class="nav-text"> 0.2 推导链</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E4%B8%80-%E4%B8%A4%E4%B8%AA%E5%9F%BA%E7%A1%80"><span class="nav-text"> 一、两个基础</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#11-%E6%A8%A1%E5%9E%8B%E5%8F%AA%E4%BA%A7%E5%87%BA%E4%B8%BB%E5%BC%A0%E4%B8%8D%E4%BA%A7%E5%87%BA%E4%BA%8B%E4%BB%B6"><span class="nav-text"> 1.1 模型只产出主张，不产出事件</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#12-%E4%B8%80%E6%AC%A1%E7%94%9F%E6%88%90%E5%8F%AA%E8%83%BD%E7%9C%8B%E5%88%B0%E6%9C%AC%E6%AC%A1%E8%AF%B7%E6%B1%82"><span class="nav-text"> 1.2 一次生成只能看到本次请求</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#font-stylecolorrgb51-51-5113-%E4%B8%A4%E4%B8%AA%E7%9B%B4%E6%8E%A5%E5%90%8E%E6%9E%9Cfont"><span class="nav-text"> 1.3 两个直接后果</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E4%BA%8C-%E6%8F%90%E7%A4%BA%E8%AF%8D%E4%B8%AD%E7%9A%84%E7%BA%A6%E6%9D%9F%E4%B8%8D%E6%9E%84%E6%88%90%E4%BF%9D%E8%AF%81"><span class="nav-text"> 二、提示词中的约束不构成保证</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E4%B8%89-%E8%A3%B8%E6%A8%A1%E5%9E%8B%E8%B0%83%E7%94%A8%E7%9A%84%E5%9B%9B%E5%A4%84%E7%BC%BA%E5%8F%A3"><span class="nav-text"> 三、裸模型调用的四处缺口</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E5%9B%9B-%E6%A8%A1%E5%9E%8B%E4%B9%8B%E5%A4%96%E7%9A%84%E7%B3%BB%E7%BB%9F%E4%BA%94%E5%B1%82%E8%81%8C%E8%B4%A3"><span class="nav-text"> 四、模型之外的系统：五层职责</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#41-%E5%88%86%E5%B1%82%E4%BE%9D%E6%8D%AE%E6%AF%8F%E5%B1%82%E5%8F%AA%E5%9B%9E%E7%AD%94%E4%B8%80%E4%B8%AA%E9%97%AE%E9%A2%98"><span class="nav-text"> 4.1 分层依据：每层只回答一个问题</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#42-harness%E7%9A%84%E4%B8%A4%E7%A7%8D%E5%AE%BD%E5%BA%A6"><span class="nav-text"> 4.2 Harness的两种宽度</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#43-%E9%80%BB%E8%BE%91%E8%BE%B9%E7%95%8C%E4%B8%8E%E7%89%A9%E7%90%86%E8%BE%B9%E7%95%8C"><span class="nav-text"> 4.3 逻辑边界与物理边界</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E4%BA%94-%E5%85%AB%E4%B8%AA%E6%9E%84%E5%BB%BA%E5%AF%B9%E8%B1%A1"><span class="nav-text"> 五、八个构建对象</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#51-%E4%BB%BB%E5%8A%A1%E5%A5%91%E7%BA%A6%E7%9A%84%E5%88%A4%E5%AE%9A%E6%A0%87%E5%87%86"><span class="nav-text"> 5.1 任务契约的判定标准</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E5%85%AD-%E8%B7%AF%E5%BE%84%E6%8E%A7%E5%88%B6%E4%B8%8E%E6%9E%84%E5%BB%BA%E5%85%A5%E5%8F%A3"><span class="nav-text"> 六、路径控制与构建入口</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#61-%E4%B8%A4%E4%B8%AA%E4%BA%92%E4%B8%8D%E7%BA%A6%E6%9D%9F%E7%9A%84%E8%BD%B4"><span class="nav-text"> 6.1 两个互不约束的轴</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#62-%E8%B7%AF%E5%BE%84%E5%9B%BA%E5%AE%9A%E4%B8%8E%E6%94%BE%E5%BC%80%E7%9A%84%E5%88%A4%E6%8D%AE"><span class="nav-text"> 6.2 路径固定与放开的判据</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#63-%E5%9B%9B%E4%B8%AA%E6%9E%84%E5%BB%BA%E5%85%A5%E5%8F%A3%E5%9B%9B%E7%A7%8D%E8%B4%A3%E4%BB%BB%E4%BD%8D%E7%BD%AE"><span class="nav-text"> 6.3 四个构建入口&#x3D;四种责任位置</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#font-stylecolorrgb51-51-5164-%E5%A4%8D%E7%94%A8%E7%9A%84%E8%BE%B9%E7%95%8C%E5%8D%B3%E8%B4%A3%E4%BB%BB%E7%BC%BA%E5%8F%A3font"><span class="nav-text"> 6.4 复用的边界即责任缺口</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E4%B8%83-%E4%B8%89%E7%BB%84%E4%B8%8D%E5%8F%AF%E5%90%88%E5%B9%B6%E7%9A%84%E5%8C%BA%E5%88%86"><span class="nav-text"> 七、三组不可合并的区分</span></a></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E5%85%AB-agent-platform"><span class="nav-text"> 八、Agent Platform</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#81-%E5%88%86%E5%B7%A5"><span class="nav-text"> 8.1 分工</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#82-%E5%BC%82%E6%9E%84%E6%8E%A5%E5%85%A5"><span class="nav-text"> 8.2 异构接入</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#83-%E8%B0%83%E5%BA%A6%E6%98%AF%E5%B9%B3%E5%8F%B0%E4%B8%8E%E5%8D%95%E6%A1%86%E6%9E%B6%E7%9A%84%E5%88%86%E7%95%8C"><span class="nav-text"> 8.3 调度是平台与单框架的分界</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#84-%E8%A1%A5%E5%85%85"><span class="nav-text"> 8.4 补充</span></a></li></ol></li><li class="nav-item nav-level-1"><a class="nav-link" href="#%E4%B9%9D-%E5%88%A4%E6%96%AD%E6%B5%81%E7%A8%8B"><span class="nav-text"> 九、判断流程</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <p class="site-author-name" itemprop="name">BigOrange</p>
+  <div class="site-description" itemprop="description">新的斗争开始了<br/>A new struggle has begun</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">65</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">24</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://log.660066.xyz/2026/12/01/alibaba-agent-whitepaper-ch3-harness-paradigm/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.gif">
+      <meta itemprop="name" content="BigOrange">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="大橙子">
+      <meta itemprop="description" content="新的斗争开始了<br/>A new struggle has begun">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="【阿里Agent白皮书】CH3：范式：Harness的主流构建方式和责任边界 | 大橙子">
+      <meta itemprop="description" content="全章回答一个问题——Harness 的通用行为由谁实现，以及实现之后，哪些责任仍然留在企业一侧。">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          【阿里Agent白皮书】CH3：范式：Harness的主流构建方式和责任边界
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+      
+
+      <time title="创建时间：2026-12-01 12:54:51 / 修改时间：12:54:26" itemprop="dateCreated datePublished" datetime="2026-12-01T12:54:51+08:00">2026-12-01</time>
+    </span>
+
+  
+</div>
+
+            <div class="post-description">全章回答一个问题——Harness 的通用行为由谁实现，以及实现之后，哪些责任仍然留在企业一侧。</div>
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h1 id="零-前言"><a class="markdownIt-Anchor" href="#零-前言"></a> 零、前言</h1>
+<h2 id="01-font-stylecolorrgb51-51-51术语对照font"><a class="markdownIt-Anchor" href="#01-font-stylecolorrgb51-51-51术语对照font"></a> 0.1 <font style="color:rgb(51, 51, 51);">术语对照</font></h2>
+<p><strong><font style="color:rgb(51, 51, 51);">八件构建对象</font></strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left"><font style="color:rgb(51, 51, 51);">英文</font></th>
+<th style="text-align:left"><font style="color:rgb(51, 51, 51);">本笔记用名</font></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Agent Contract</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">智能体契约（任务契约）</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Execution</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">执行与编排</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Context &amp; State</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">上下文与状态</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Capability</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">能力（工具与外部能力）</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Environment</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">运行环境</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Control</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">控制（权限与审批）</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Interaction</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">交互</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Quality</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">质量（验收与评估）</font></td>
+</tr>
+</tbody>
+</table>
+<p><strong><font style="color:rgb(51, 51, 51);">三组不可合并的区分</font></strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left"><font style="color:rgb(51, 51, 51);">英文</font></th>
+<th style="text-align:left"><font style="color:rgb(51, 51, 51);">本笔记用名</font></th>
+<th style="text-align:left"><font style="color:rgb(51, 51, 51);">界定</font></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Task</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">任务</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">目标、判据、身份、业务关联；跨多次执行持续存在</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Session</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">会话</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">一次执行实例</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Event</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">事件</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">流经、实时、可能丢失；需重连与去重</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Trace</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">追踪</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">事后可重放、可归因的证据链</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Artifact</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">产物</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">世界已改变：文件、MR、扫描报告</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Outcome</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">业务结论</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">业务层面已达成</font></td>
+</tr>
+</tbody>
+</table>
+<p><strong><font style="color:rgb(51, 51, 51);">机制术语</font></strong></p>
+<table>
+<thead>
+<tr>
+<th style="text-align:left"><font style="color:rgb(51, 51, 51);">英文</font></th>
+<th style="text-align:left"><font style="color:rgb(51, 51, 51);">本笔记用名</font></th>
+<th style="text-align:left"><font style="color:rgb(51, 51, 51);">说明</font></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Harness</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">编排层 / 模型之外的一切</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">窄义指编排层；宽义指后四层，见 4.2</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Agent Loop</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">智能体循环</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">模型调用、工具执行、结果回灌的往复</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Context Policy</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">上下文策略</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">决定每轮可见内容与丢弃规则</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Workspace</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">工作区</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">指令、文件、计划、记忆、产物的存放处</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Memory</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">记忆</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">跨会话保留的信息；须经代码读回上下文才生效</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Verifier</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">核验器</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">在模型之外判定是否完成</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Permission Policy</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">权限策略</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">以何身份、哪些动作放行或拒绝</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">HITL</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">人在环</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Human-in-the-loop</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Subagent</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">子智能体</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">由主 agent 派发的独立执行单元</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Skill</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">技能</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">可复用的能力封装</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">MCP</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">模型上下文协议</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">工具与外部能力接入协议</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">MCP / Tool schema</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">工具定义</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">工具的入参、出参与约束声明</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Agent Team</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">智能体团队</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">具目标、身份、权限、依赖的任务主体集合</font></td>
+</tr>
+<tr>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">Last-Event-ID</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">续传游标</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">断线后按事件 ID 续传</font></td>
+</tr>
+<tr>
+<td style="text-align:left">session.status_idle</td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">回合结束</font></td>
+<td style="text-align:left"><font style="color:rgb(51, 51, 51);">表示该回合结束，不表示任务成功</font></td>
+</tr>
+</tbody>
+</table>
+<h2 id="02-推导链"><a class="markdownIt-Anchor" href="#02-推导链"></a> 0.2 推导链</h2>
+<style>.vjgaujpevfpw{zoom: 25%;}</style><img src="/2026/12/01/alibaba-agent-whitepaper-ch3-harness-paradigm/img.svg" class="vjgaujpevfpw" alt="img">
+<h1 id="一-两个基础"><a class="markdownIt-Anchor" href="#一-两个基础"></a> 一、两个基础</h1>
+<h2 id="11-模型只产出主张不产出事件"><a class="markdownIt-Anchor" href="#11-模型只产出主张不产出事件"></a> 1.1 模型只产出主张，不产出事件</h2>
+<p>模型输出的内容只是描述，任何真实发生的改变，都必须由模型之外的代码执行。</p>
+<p>输出的真实性、诚实性、准确性都改变不了这一性质（是主张，不是事件）。</p>
+<p>工具调用属于<strong>意图表达</strong>，不属于<strong>授权</strong>。</p>
+<h2 id="12-一次生成只能看到本次请求"><a class="markdownIt-Anchor" href="#12-一次生成只能看到本次请求"></a> 1.2 一次生成只能看到本次请求</h2>
+<p>一次调用可拆分为：</p>
+<ul>
+<li>输入一串token</li>
+<li>输出下一个token的概率分布</li>
+<li>采样一个，接到序列末尾，再次计算。</li>
+</ul>
+<p>回答是这个过程重复的结果，除了这串token外，不存在其他输入通道。</p>
+<p>推出三条结论：</p>
+<ol>
+<li>**多轮对话的记忆不是模型的属性。**调用方每次发送完整的转录结果，模型再次阅读。</li>
+<li><strong>不存在“按需检索”的机制。</strong><font style="color:rgb(51, 51, 51);">窗口中每个 token 均被表示为向量，但其使用方式是注意力对所有在场位置统一计算权重并加权混合，而非&quot;存储条目、需要时取回一条&quot;。</font></li>
+<li><strong>上下文之外的内容等于不存在。</strong><font style="color:rgb(51, 51, 51);">不存在的部分权重为零。</font></li>
+</ol>
+<h2 id="font-stylecolorrgb51-51-5113-两个直接后果font"><a class="markdownIt-Anchor" href="#font-stylecolorrgb51-51-5113-两个直接后果font"></a> <font style="color:rgb(51, 51, 51);">1.3 两个直接后果</font></h2>
+<ol>
+<li>**遗忘不可逆。**截断、摘要、压缩导致丢失的内容，不在任何他处保存副本。这不是“模型想不起来”，是模型从未拥有。</li>
+<li>**外部存储不构成第二条通道。**文件、数据库、向量库的内容，必须有代码读出、写入本次请求后才生效。外置存储解决的是，“信息比一次上下文存活时间更久”，不能解决“模型一次能看见多少”。</li>
+</ol>
+<h1 id="二-提示词中的约束不构成保证"><a class="markdownIt-Anchor" href="#二-提示词中的约束不构成保证"></a> 二、提示词中的约束不构成保证</h1>
+<p>提示词是文本，文本进入token序列，是改变下一个token的分布。分布是概率，概率不是保证。</p>
+<p>加粗、重复、前置、“绝对禁止”，仅可以得到“更可能遵守”的结果。</p>
+<p><strong>递归问题</strong>：令模型自我检查，检查本身仍由模型执行，其可靠性仍是概率。增设自查步骤、审阅角色、监督Agent，都是同一类加强方式，不收敛为保证。</p>
+<p><strong>保证的形态</strong>：一段在动作前执行的代码，且模型的话术无法绕过。</p>
+<table>
+<thead>
+<tr>
+<th>位置</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>动作前</td>
+<td>准入，本次操作是否放行</td>
+</tr>
+<tr>
+<td>动作中</td>
+<td>隔离与身份，以何种权限执行，可作用的范围</td>
+</tr>
+<tr>
+<td>动作后</td>
+<td>核验，检查是否发生，是否留下证据</td>
+</tr>
+</tbody>
+</table>
+<p><strong>模型之外必须存在一套系统，专门承担上述三处判断。</strong></p>
+<h1 id="三-裸模型调用的四处缺口"><a class="markdownIt-Anchor" href="#三-裸模型调用的四处缺口"></a> 三、裸模型调用的四处缺口</h1>
+<table>
+<thead>
+<tr>
+<th>缺口</th>
+<th>推导条件</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>跨轮没有可靠态</td>
+<td>调用之间没有通道</td>
+<td>任务一旦跨调用，状态必须外置于模型，并由代码决定下一轮输入</td>
+</tr>
+<tr>
+<td>上下文窗口有限</td>
+<td>窗口是一个数值</td>
+<td>长任务必然超出，超出需要丢弃，且不可逆，丢弃策略需要人设计</td>
+</tr>
+<tr>
+<td>工具调用是意图，不是授权</td>
+<td>输出仅为主张</td>
+<td>“要执行X”和“X被执行”之间，必须人决定放行</td>
+</tr>
+<tr>
+<td>完成是声称，不是证明</td>
+<td>输出仅为主张</td>
+<td>“已做完”和“做完”之间，必须有系统核验</td>
+</tr>
+</tbody>
+</table>
+<p>四种形状可归为：<strong>主张-&gt;事件、不在场-&gt;在场</strong>。之间都必须插入代码。</p>
+<p>模型判断，代码负责。</p>
+<h1 id="四-模型之外的系统五层职责"><a class="markdownIt-Anchor" href="#四-模型之外的系统五层职责"></a> 四、模型之外的系统：五层职责</h1>
+<h2 id="41-分层依据每层只回答一个问题"><a class="markdownIt-Anchor" href="#41-分层依据每层只回答一个问题"></a> 4.1 分层依据：每层只回答一个问题</h2>
+<table>
+<thead>
+<tr>
+<th>层</th>
+<th>回答的问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td>能理解到哪一步：语义、规划判断、生成、工具选择</td>
+</tr>
+<tr>
+<td>Harness（编排层）</td>
+<td>当前回合如何推进：看什么、做什么、是否放行、是否算完</td>
+</tr>
+<tr>
+<td>Runtime</td>
+<td>如何持续存活：进程承载、调度、并发、长时间等待、故障恢复</td>
+</tr>
+<tr>
+<td>Sandbox/Environment</td>
+<td>可作用于世界的边界：文件、进程、网络、密钥、资源、隔离</td>
+</tr>
+<tr>
+<td>Agent Platform</td>
+<td>如何规模化交付与治理：多租户、发布、网关、配额、观测、评估</td>
+</tr>
+</tbody>
+</table>
+<p>分层依据是<strong>失效方式不同</strong>：失效方式不同，即无法使用同一判断统一兜底</p>
+<ul>
+<li>上下文组装出错的表现为：质量下降</li>
+<li>权限判断出错的表现为：事故</li>
+<li>缺少核验表现为：错误结论被当作成果</li>
+<li>进程失守表现为：任务丢失</li>
+</ul>
+<h2 id="42-harness的两种宽度"><a class="markdownIt-Anchor" href="#42-harness的两种宽度"></a> 4.2 Harness的两种宽度</h2>
+<ol>
+<li>宽义：模型之外的一切。Agent = Model + Harness中的Harness对应后四层</li>
+<li>窄义：仅指当前回合如何推进</li>
+</ol>
+<p>两者必须同时掌握，若不区分，Runtime和Sandbox都并入Harness，无法界定崩溃恢复由哪一层负责。</p>
+<h2 id="43-逻辑边界与物理边界"><a class="markdownIt-Anchor" href="#43-逻辑边界与物理边界"></a> 4.3 逻辑边界与物理边界</h2>
+<p>五层职责不是链式：Runtime不在调用链上，而是在下层承载。Sandbox是动作落地的边界条件。</p>
+<p>边界不必对应不同产品：</p>
+<ul>
+<li>一个SDK可以同时包含编排和本地Runtime</li>
+<li>一个单体服务可以同时实现编排、状态、沙箱</li>
+</ul>
+<p><strong>但架构中必须能指认每一段回答的是哪一问，否则故障归因、数据位置、迁移成本、最终责任四项均无法回答。</strong></p>
+<p>合并降低运维成本，代价是可归因性也降低了，拆分相反。<strong>两者均可接受，“不区分”不可接受。</strong></p>
+<h1 id="五-八个构建对象"><a class="markdownIt-Anchor" href="#五-八个构建对象"></a> 五、八个构建对象</h1>
+<table>
+<thead>
+<tr>
+<th>对象</th>
+<th>回答的问题</th>
+<th>交付物</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent Contract</td>
+<td>为谁、达到什么目标、允许什么、禁止什么</td>
+<td>角色说明、输入输出、成功判据</td>
+</tr>
+<tr>
+<td>Execution</td>
+<td>如何循环、规划、等待、委派、结束</td>
+<td>AgentLoop、状态机、预算、Verifier</td>
+</tr>
+<tr>
+<td>Context&amp;State</td>
+<td>每轮可见内容、事实存放位置</td>
+<td>Context Policy、Session/Task schema、Workspace、Memory</td>
+</tr>
+<tr>
+<td>Capability</td>
+<td>可用方法与外部能力</td>
+<td>Tool schema、MCP、Skill、Subagent、能力目录</td>
+</tr>
+<tr>
+<td>Environment</td>
+<td>文件、命令、浏览器、企业系统在何处运行</td>
+<td>Environment Contract、Sandbox、产物边界</td>
+</tr>
+<tr>
+<td>Control</td>
+<td>以何身份、哪些动作拒绝或审批</td>
+<td>Permission Policy、HITL、短期凭证</td>
+</tr>
+<tr>
+<td>Interaction</td>
+<td>人如何查看进度、介入、恢复</td>
+<td>事件schema、流式、通道、恢复游标</td>
+</tr>
+<tr>
+<td>Quality</td>
+<td>如何证明完成、新版本是否更好</td>
+<td>Trace、Outcome、用例、评估基线</td>
+</tr>
+</tbody>
+</table>
+<p>判断：以上八个内容没有一个，能由模型自行回答。每一件若不确定，都会有默认值代为确定，而默认值始终偏向成本最低者（即，由模型自述完成、上下文自动堆积、权限全开）。</p>
+<p>最小实现可以只覆盖其中几个，未覆盖的需有人明确承担风险，而非无人意识到其存在。</p>
+<h2 id="51-任务契约的判定标准"><a class="markdownIt-Anchor" href="#51-任务契约的判定标准"></a> 5.1 任务契约的判定标准</h2>
+<p>它能否使“是否完成”成为可判定项，以下三类写法均不构成契约</p>
+<table>
+<thead>
+<tr>
+<th>写法类型</th>
+<th>示例</th>
+<th>缺失</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>无判据</td>
+<td>尽力修复这个高危漏洞，保证质量</td>
+<td>完成与否只能事后解释</td>
+</tr>
+<tr>
+<td>人格设定</td>
+<td>你是一位资深安全工程师，请谨慎处理</td>
+<td>无目标与边界</td>
+</tr>
+<tr>
+<td>无边界</td>
+<td>修复漏洞，能改的都可以改</td>
+<td>风险敞口交由模型自行判断</td>
+</tr>
+</tbody>
+</table>
+<p><strong>顺序原则</strong>：从任务契约出发，不从框架或工具窗口出发，若先选定框架，框架的能力清单会反向塑造任务，最终产出的是框架擅长的事，而被命名为任务。返工多源于此处，而非实现。</p>
+<p><font style="color:rgb(51, 51, 51);">契约中最关键的一项是</font><strong><font style="color:rgb(51, 51, 51);">授权</font></strong><font style="color:rgb(51, 51, 51);">：</font></p>
+<ul>
+<li><font style="color:rgb(51, 51, 51);">&quot;修复&quot;是否包含发布，不是能力问题，而是授权问题。</font></li>
+<li><font style="color:rgb(51, 51, 51);">契约未授予发布权、未写明审批条件时，“修复完成&quot;不等于&quot;已上线”。</font></li>
+<li><font style="color:rgb(51, 51, 51);">契约未授予的部分，模型自行补充的内容仅为主张；主张转化为事件须通过代码；代码未放行，即为未放行。</font></li>
+</ul>
+<h1 id="六-路径控制与构建入口"><a class="markdownIt-Anchor" href="#六-路径控制与构建入口"></a> 六、路径控制与构建入口</h1>
+<h2 id="61-两个互不约束的轴"><a class="markdownIt-Anchor" href="#61-两个互不约束的轴"></a> 6.1 两个互不约束的轴</h2>
+<ul>
+<li><strong>路径由谁决定</strong>：Workflow（设计时固定）、Agent（运行时决定）、混合</li>
+<li><strong>执行主体的数量与任务长度</strong>：单Agent、长Agent、多Agent</li>
+</ul>
+<p>两者正交，一个Workflow中可以并列多个Subagent，一个多Agent系统中，每个Agent内部可以是固定流程。</p>
+<p>Workflow不是低阶形态，也不构成成熟度阶梯。</p>
+<h2 id="62-路径固定与放开的判据"><a class="markdownIt-Anchor" href="#62-路径固定与放开的判据"></a> 6.2 路径固定与放开的判据</h2>
+<p>判据不是模型能力，而是该步骤属于<strong>需要判断</strong>还是<strong>必须保证</strong></p>
+<ul>
+<li><strong>必须保证 -&gt; 路径固定</strong>：审批、交易、发布、删除、对外发送。其正确性来自结构，而非当次判断的质量。</li>
+<li><strong>需要判断 -&gt; 路径开放</strong>：检索、分析、方案生成、局部试错。放开可提高准确率，因为情况无法预先穷举。</li>
+</ul>
+<p>若任务路径基本固定，可改的Loop即无使用价值，复杂编排将转化为维护负担。只有当任务质量取决于Loop或Context的组织方式时，自建才有意义。</p>
+<p>Workflow、Agent、混合不是三种产品形态，而是一个连续刻度。</p>
+<ul>
+<li>全部钉死 → Workflow</li>
+<li>全部放开，只留少量闸门 → Agent 主导</li>
+<li>钉死边界、放开内部 → 混合</li>
+</ul>
+<h2 id="63-四个构建入口四种责任位置"><a class="markdownIt-Anchor" href="#63-四个构建入口四种责任位置"></a> 6.3 四个构建入口=四种责任位置</h2>
+<table>
+<thead>
+<tr>
+<th>入口</th>
+<th>编排层通用行为</th>
+<th>Runtime和Sandbox</th>
+<th>创建、版本、治理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>框架自建</td>
+<td>自己实现</td>
+<td>自己提供或复用既有平台</td>
+<td>自己实现</td>
+</tr>
+<tr>
+<td>产品化Harness</td>
+<td>产品已实现，经扩展点接入</td>
+<td>自己实现</td>
+<td>自己实现</td>
+</tr>
+<tr>
+<td>托管Agent</td>
+<td>平台实现</td>
+<td>平台实现</td>
+<td>平台，但仅限单个已定义Agent的执行</td>
+</tr>
+<tr>
+<td>云产品</td>
+<td>平台实现</td>
+<td>平台实现</td>
+<td>平台，含装配、版本、发布</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li>该表不表示能力递进，<strong>表示哪一阶段被交出</strong>。<font style="color:rgb(51, 51, 51);">四种位置可以组合：框架构建的 agent 可运行于托管 Runtime；产品化 Harness 可部署于企业自有集群。</font></li>
+<li><font style="color:rgb(51, 51, 51);">每向右移动一格，减少一段机制维护，同时减少一层对内部运作的可见性。</font></li>
+<li><strong><font style="color:rgb(51, 51, 51);">责任清单不因右移而缩短，只会变抽象</font></strong><font style="color:rgb(51, 51, 51);">。托管比例越高，工具、数据、权限、成功判断的定义必须越精确，否则被托管的不是职责，而是一段不清晰的Agent行为。</font></li>
+</ol>
+<h2 id="font-stylecolorrgb51-51-5164-复用的边界即责任缺口font"><a class="markdownIt-Anchor" href="#font-stylecolorrgb51-51-5164-复用的边界即责任缺口font"></a> <font style="color:rgb(51, 51, 51);">6.4 复用的边界即责任缺口</font></h2>
+<p>复用“产品化Harness”时，交出的是“编排层的通用行为”。“通用”有边界，产品未覆盖之处，责任自动落回企业。因此复用路径的第一步不是开箱即用，而是<strong>将其责任边界转译为待办清单</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>产品提供</th>
+<th>文档限定</th>
+<th>自行补充的内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Session存储</td>
+<td>仅提供镜像对话转录</td>
+<td>鉴权状态、配置、文件检查点、保留策略另行管理</td>
+</tr>
+<tr>
+<td>权限回调</td>
+<td>仅提供allow/deny挂点</td>
+<td>身份映射、审批条件、超时即拒</td>
+</tr>
+<tr>
+<td>Subagent、Cron</td>
+<td>后台任务不可恢复</td>
+<td>resume、retry、转人工的判断</td>
+</tr>
+<tr>
+<td>Sandbox</td>
+<td>需显式启用约束才隔离</td>
+<td>按用户、团队、任务划定隔离边界</td>
+</tr>
+<tr>
+<td>事件流、运行记录</td>
+<td>仅记录运行过程</td>
+<td>业务成功失败的判断和证据</td>
+</tr>
+</tbody>
+</table>
+<p>高频误判：</p>
+<ul>
+<li>session.state_idle表示该回合结束，不表示任务成功。</li>
+<li>会话可读不构成重放的依据：上次工具调用可能对外生效，重放等于执行两次，需先确认原动作与工作区实际状态，再确定resume、retry、或转人工。</li>
+</ul>
+<p>两者的形状相同，产品提供的是<strong>发生了什么</strong>的记录，不是<strong>是否应算作完成</strong>的结论。</p>
+<h1 id="七-三组不可合并的区分"><a class="markdownIt-Anchor" href="#七-三组不可合并的区分"></a> 七、三组不可合并的区分</h1>
+<table>
+<thead>
+<tr>
+<th>区分</th>
+<th>各自所指</th>
+<th>合并后果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Task、Session</td>
+<td>任务：目标、判据、身份、业务关联，跨多次执行持续存在。   会话：一次执行的实例</td>
+<td>“重启后接着运行”退化成“重新提问”，每次重跑成了新任务。</td>
+</tr>
+<tr>
+<td>Event、Trace</td>
+<td>事件：流经、实时、可能丢失，需要重连与去重。   Trace：事后可重放、可归因。</td>
+<td>实时流代替证据，事后仅存“当时发生了什么”</td>
+</tr>
+<tr>
+<td>Artifact、Outcome</td>
+<td>产物：世界已改变。（文件、MR、扫描报告）   结论：业务层面已达成。</td>
+<td>存在产物即视为成功。</td>
+</tr>
+</tbody>
+</table>
+<p>三组的形状一致，<strong>过程不是结果，记录不是结论</strong>。</p>
+<p>结构性要求：</p>
+<ul>
+<li><font style="color:rgb(51, 51, 51);">Task 承载目标、判据、身份、业务关联、当前状态、产物索引；Session 承载本次执行的模型版本、上下文、进程。要实现实例替换后继续执行，</font><strong><font style="color:rgb(51, 51, 51);">Task 必须位于 Session 之外</font></strong><font style="color:rgb(51, 51, 51);">。</font></li>
+<li>事件机制须承认丢失与重复：先订阅再提交、按事件 ID 去重、断线以 <code>Last-Event-ID</code><font style="color:rgb(51, 51, 51);"> 续传、遗漏项经列表接口补齐。</font></li>
+<li><font style="color:rgb(51, 51, 51);">Artifact 与 Outcome 之间</font><strong><font style="color:rgb(51, 51, 51);">必须存在验收动作</font></strong><font style="color:rgb(51, 51, 51);">，且该动作</font><strong><font style="color:rgb(51, 51, 51);">查询世界状态，而非读取报告</font></strong><font style="color:rgb(51, 51, 51);">。</font></li>
+</ul>
+<h1 id="八-agent-platform"><a class="markdownIt-Anchor" href="#八-agent-platform"></a> 八、Agent Platform</h1>
+<h2 id="81-分工"><a class="markdownIt-Anchor" href="#81-分工"></a> 8.1 分工</h2>
+<p>Harness决定单个Agent如何理解目标、如何行动</p>
+<p>平台决定一组Agent如何被创建、发现、复用、组合、交付、运行与治理。</p>
+<p>平台的边界：不能替业务定义任务目的、授权范围与Outcome判据。平台汇集执行证据，最终判断属于业务应用或被授权的Verifier</p>
+<h2 id="82-异构接入"><a class="markdownIt-Anchor" href="#82-异构接入"></a> 8.2 异构接入</h2>
+<p>统一的是<strong>对象与契约</strong>（身份、版本、任务、事件、产物、Trace、Outcome），不是实现。</p>
+<p>三项最低条件：</p>
+<ol>
+<li>版本与归属可追溯</li>
+<li>Event、Artifact、Trace必须绑定到Task、Identity、Tenant</li>
+<li>远端Agent必须返回可验证的产物、事件、环境事实，不能仅返回自然语言结论。</li>
+</ol>
+<p>统一不等于单体：Registry、Runtime、Sandbox、Gateway、Memory、观测、评估可以是独立服务，必须一致的只是语义。</p>
+<h2 id="83-调度是平台与单框架的分界"><a class="markdownIt-Anchor" href="#83-调度是平台与单框架的分界"></a> 8.3 调度是平台与单框架的分界</h2>
+<p>任务可能持续数小时，在推理、工具执行、人工审批、外部事件之间反复等待。因此要求，**可恢复状态与执行实例解耦，**等待期间不占用算力，按优先级、租户配额、沙箱类型、数据位置、模型容量与成本预算排队。</p>
+<p>该能力的前提是状态外置，若对话历史与进度仅存在于进程中，实例不可撤销，“调度”退化成了“避免重启”。</p>
+<h2 id="84-补充"><a class="markdownIt-Anchor" href="#84-补充"></a> 8.4 补充</h2>
+<ol>
+<li>Agent Team应视为具有目标、身份、权限、依赖的任务主体集合，而非互不相关的API请求，需要有委派、移交、共享状态、结果聚合、失败传播的规则。</li>
+<li>调优生产的任何改动（prompt、模型、路由、Skill、tool、Harness）不能直接用于运行实例，需要回到构建阶段，经回归、安全、灰度与回滚。</li>
+</ol>
+<h1 id="九-判断流程"><a class="markdownIt-Anchor" href="#九-判断流程"></a> 九、判断流程</h1>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>动作</th>
+<th>判据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>写契约</td>
+<td>为谁、达成什么、允许与禁止、交付物形态，判据必须可判断</td>
+</tr>
+<tr>
+<td>2</td>
+<td>分路径</td>
+<td>必须保证的定死，需要判断的放开</td>
+</tr>
+<tr>
+<td>3</td>
+<td>定对象</td>
+<td>确认八件中哪些必须存在，逐件指定负责人</td>
+</tr>
+<tr>
+<td>4</td>
+<td>选入口</td>
+<td>编排层通用行为谁实现，Runtime和Sandbox谁提供，创建与治理谁负责，取最低充分，允许组合</td>
+</tr>
+<tr>
+<td>5</td>
+<td>列责任</td>
+<td>身份映射、数据边界、权限策略、审批点、验收判据、版本、退出机制</td>
+</tr>
+<tr>
+<td>6</td>
+<td>留证据</td>
+<td>版本化管理模型、Harness配置、能力、环境、策略、评估基线</td>
+</tr>
+</tbody>
+</table>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="post-tags">
+              <a href="/tags/AI/" rel="tag"># AI</a>
+              <a href="/tags/Agent/" rel="tag"># Agent</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/11/26/alibaba-agent-whitepaper-ch2-agentic-app-architecture/" rel="prev" title="【阿里Agent白皮书】CH2：Agentic Application参考架构">
+                  <i class="fa fa-angle-left"></i> 【阿里Agent白皮书】CH2：Agentic Application参考架构
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+    <div class="comments gitalk-container"></div>
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">BigOrange</span>
+  </div><div>
+  <a href="https://www.foreverblog.cn/" target="_blank" style="display:block; text-align:left;">
+    <img src="https://foreverblog.cn/assets/logo/logo_en_default.png" alt="" style="display:inline;height:16px;">
+  </a>
+</div>
+<script charset="UTF-8" id="LA_COLLECT" src="//sdk.51.la/js-sdk-pro.min.js?id=3HGFkqwJpvEGaeV9&ck=3HGFkqwJpvEGaeV9&autoTrack=true"></script>
+<script defer src="https://cloud.umami.is/script.js" data-website-id="4d271e0d-e852-48ab-9777-6a09832bf70e"></script>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/gitalk/1.8.0/gitalk.css" integrity="sha256-AJnUHL7dBv6PGaeyPQJcgQPDjt/Hn/PvYZde1iqfp8U=" crossorigin="anonymous">
+
+<script class="next-config" data-name="gitalk" type="application/json">{"enable":true,"github_id":"BaseOrange","repo":"BaseOrange.github.io","client_id":"8f8eb36a78230e56ee7e","client_secret":"c826afd9bd0b45f07426463094a3ad186de52bd8","admin_user":"BaseOrange","distraction_free_mode":true,"proxy":"https://proxy.660066.xyz/github_access_token","language":"zh-CN","body":null,"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/gitalk/1.8.0/gitalk.min.js","integrity":"sha256-MVK9MGD/XJaGyIghSVrONSnoXoGh3IFxLw0zfvzpxR4="},"path_md5":"0d660d975df6b76c07296143ba3257c0"}</script>
+<script src="/js/third-party/comments/gitalk.js" defer></script>
+
+</body>
+</html>
